@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- viewport-fit=cover lets us use the full screen; the CSS keeps controls out of notches with env(safe-area-inset-*) -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#e9dbe6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Kitty Come Home</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <main id="column">
+      <canvas id="game" role="img" aria-label="A cozy living room. A girl tosses hearts to coax her playful grey-and-white cat home."></canvas>
+
+      <header class="hud">
+        <div class="stats">
+        <div id="progress" class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0" aria-label="Hearts that reached the cat">
+          <div id="paws" class="paws" aria-hidden="true"></div>
+          <span id="count" class="count" aria-hidden="true">0/5</span>
+        </div>
+        <div id="heartsLeft" class="hearts-left" role="img" aria-label="10 hearts left">
+          <div id="heartRow" class="heart-row" aria-hidden="true"></div>
+          <span id="heartCount" class="heart-count" aria-hidden="true">10</span>
+        </div>
+        </div>
+        <div class="buttons">
+          <button id="soundBtn" class="icon-btn" type="button" aria-pressed="true" aria-label="Sound is on. Turn sound off"></button>
+          <button id="replayBtn" class="icon-btn" type="button" aria-label="Start over">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6.6 2.8v4.3h4.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <div id="tutorial" class="tutorial" aria-hidden="true">Drag to aim. Release to toss a heart!</div>
+
+      <div id="win" class="win" hidden role="dialog" aria-modal="true" aria-labelledby="winTitle" aria-describedby="winText">
+        <div class="card">
+          <div class="card-hearts" aria-hidden="true">
+            <svg viewBox="0 0 32 30"><path d="M16 28C5 20 1 14 1 9a7.5 7.5 0 0 1 15-1 7.5 7.5 0 0 1 15 1c0 5-4 11-15 19z"/></svg>
+            <svg viewBox="0 0 32 30"><path d="M16 28C5 20 1 14 1 9a7.5 7.5 0 0 1 15-1 7.5 7.5 0 0 1 15 1c0 5-4 11-15 19z"/></svg>
+            <svg viewBox="0 0 32 30"><path d="M16 28C5 20 1 14 1 9a7.5 7.5 0 0 1 15-1 7.5 7.5 0 0 1 15 1c0 5-4 11-15 19z"/></svg>
+          </div>
+          <h1 id="winTitle">Home at last!</h1>
+          <p id="winText">Mochi is safe and snuggly.</p>
+          <button id="againBtn" class="big-btn" type="button">Play again</button>
+        </div>
+      </div>
+
+      <div id="lose" class="win lose" hidden role="dialog" aria-modal="true" aria-labelledby="loseTitle" aria-describedby="loseText">
+        <div class="card">
+          <div class="card-hearts" aria-hidden="true">
+            <svg viewBox="0 0 32 30"><path d="M16 28C5 20 1 14 1 9a7.5 7.5 0 0 1 15-1 7.5 7.5 0 0 1 15 1c0 5-4 11-15 19z"/></svg>
+          </div>
+          <h1 id="loseTitle">Oh no, no hearts left</h1>
+          <p id="loseText">Mochi is still out there and she is sad. Want to try again?</p>
+          <button id="retryBtn" class="big-btn" type="button">Play again</button>
+        </div>
+      </div>
+
+      <p class="rotate-hint" aria-hidden="true">Tip: turn your phone upright for a bigger view</p>
+      <div id="live" class="sr-only" aria-live="polite"></div>
+      <p class="sr-only">Keyboard: use the arrow keys to aim and Space to toss a heart.</p>
+    </main>
+  </div>
+
+  <!-- Reads env(safe-area-inset-*) so game.js can keep the girl and cat clear of notches and home bars -->
+  <div id="safeProbe" aria-hidden="true"></div>
+  <script src="game.js"></script>
+</body>
+</html>

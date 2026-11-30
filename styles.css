@@ -1,0 +1,289 @@
+/* Kitty Come Home — styles.css
+   The game itself is drawn on the <canvas>. This file handles page fit,
+   gesture locking, and the HTML overlay UI (progress, buttons, tutorial, win card). */
+
+:root {
+  --ink: #4a2633;
+  --plum: #7b2b45;
+  --rose: #e2557a;
+  --rose-soft: #ff8fb0;
+  --cream: #fff8f0;
+  --lavender: #b99ad6;
+  --gold: #f2c14e;
+  --wall: #e9dbe6;
+  --font: ui-rounded, "SF Pro Rounded", "Nunito", "Quicksand", "Varela Round", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --gap: 12px;
+}
+
+/* ---------- Lock the page so drags aim instead of scrolling, zooming, or selecting ---------- */
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--wall);
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  /* Fills the space beside the portrait column on wide or landscape screens */
+  background:
+    radial-gradient(120% 80% at 50% 20%, #f6e9e2 0%, transparent 70%),
+    linear-gradient(#e9dbe6, #d9c3c9);
+}
+
+/* The portrait play column. game.js sets its width and height. */
+#column {
+  position: relative;
+  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+}
+@media (min-aspect-ratio: 3/4) {
+  #column { box-shadow: 0 0 0 1px rgba(123, 43, 69, .08), 0 10px 50px rgba(74, 38, 51, .18); }
+}
+
+canvas#game {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+canvas#game.aiming { cursor: grabbing; }
+
+/* ---------- HUD (kept inside the safe area, away from notches and edges) ---------- */
+.hud {
+  position: absolute;
+  top: calc(env(safe-area-inset-top, 0px) + var(--gap));
+  left: calc(env(safe-area-inset-left, 0px) + var(--gap));
+  right: calc(env(safe-area-inset-right, 0px) + var(--gap));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none; /* only the buttons take taps */
+}
+
+.stats { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px 8px 10px;
+  min-height: 36px;
+  border-radius: 999px;
+  background: rgba(255, 248, 240, .92);
+  border: 2px solid rgba(123, 43, 69, .25);
+  box-shadow: 0 3px 10px rgba(74, 38, 51, .12);
+}
+.paws { display: flex; gap: 3px; }
+.paw { width: 26px; height: 26px; display: block; }
+.paw svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* Empty paw = dashed outline. Filled paw = solid pink. Shape changes, not only colour. */
+.paw path, .paw ellipse { fill: transparent; stroke: rgba(123, 43, 69, .55); stroke-width: 1.6; stroke-dasharray: 2.5 2; }
+.paw.on path, .paw.on ellipse { fill: var(--rose); stroke: var(--plum); stroke-dasharray: none; }
+.paw.pop { animation: pop .5s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes pop { 0% { transform: scale(.4); } 60% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+.count {
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--plum);
+  min-width: 2.2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.buttons { display: flex; gap: 10px; pointer-events: auto; }
+.icon-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2px solid rgba(123, 43, 69, .35);
+  background: rgba(255, 248, 240, .94);
+  color: var(--plum);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(74, 38, 51, .14);
+  touch-action: manipulation;
+}
+.icon-btn svg { width: 26px; height: 26px; }
+.icon-btn:active { transform: scale(.94); }
+.icon-btn:focus-visible, .big-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* Hearts left to toss */
+.hearts-left {
+  display: flex; align-items: center; gap: 8px;
+  padding: 5px 12px 5px 10px; border-radius: 999px;
+  background: rgba(255, 248, 240, .92);
+  border: 2px solid rgba(123, 43, 69, .25);
+  box-shadow: 0 3px 10px rgba(74, 38, 51, .12);
+}
+.heart-row { display: flex; gap: 2px; }
+.heart-row svg { width: 15px; height: 14px; display: block; fill: var(--rose); stroke: var(--plum); stroke-width: 1.6; transition: transform .2s; }
+/* Used hearts: dashed empty outline, so it isn't only colour that changes */
+.heart-row svg.used { fill: transparent; stroke: rgba(123, 43, 69, .45); stroke-dasharray: 2.5 2; }
+.heart-row svg.spent { animation: pop .4s cubic-bezier(.3, 1.6, .5, 1) reverse; }
+.heart-count { font-weight: 800; font-size: 16px; color: var(--plum); min-width: 1.4em; text-align: right; font-variant-numeric: tabular-nums; }
+.hearts-left.low { border-color: var(--rose); }
+.hearts-left.low .heart-count { color: #c0273f; }
+
+/* ---------- Tutorial bubble (game.js positions it above the girl) ---------- */
+.tutorial {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: min(290px, 78%);
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--cream);
+  border: 2px solid var(--plum);
+  color: var(--ink);
+  font-weight: 800;
+  font-size: 16px;
+  line-height: 1.25;
+  box-shadow: 0 6px 18px rgba(74, 38, 51, .18);
+  pointer-events: none;
+  transition: opacity .35s ease;
+  animation: bob 2.4s ease-in-out infinite;
+}
+.tutorial::after {
+  content: "";
+  position: absolute;
+  left: 34px;
+  bottom: -10px;
+  width: 16px;
+  height: 16px;
+  background: var(--cream);
+  border-right: 2px solid var(--plum);
+  border-bottom: 2px solid var(--plum);
+  transform: rotate(45deg);
+}
+.tutorial.hidden { opacity: 0; }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+
+/* ---------- Win card ---------- */
+.win {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 96px) 20px 20px;
+  background: rgba(255, 240, 235, .25);
+}
+.win[hidden] { display: none; }
+.lose { padding-top: calc(env(safe-area-inset-top, 0px) + 132px); }
+.card {
+  width: min(320px, 100%);
+  text-align: center;
+  padding: 20px 22px 22px;
+  border-radius: 26px;
+  background: var(--cream);
+  border: 3px solid var(--plum);
+  box-shadow: 0 12px 36px rgba(74, 38, 51, .25);
+  animation: rise .5s cubic-bezier(.2, 1.2, .4, 1);
+}
+@keyframes rise { from { transform: translateY(24px) scale(.95); opacity: 0; } to { transform: none; opacity: 1; } }
+.card-hearts { display: flex; justify-content: center; gap: 8px; margin-bottom: 4px; }
+.card-hearts svg { width: 26px; height: 24px; fill: var(--rose); stroke: var(--plum); stroke-width: 1.5; }
+.card-hearts svg:nth-child(2) { width: 34px; height: 32px; margin-top: -6px; }
+.card h1 { margin: 4px 0 6px; font-size: 30px; color: var(--plum); letter-spacing: .3px; }
+.card p { margin: 0 0 18px; font-size: 17px; line-height: 1.35; }
+.big-btn {
+  min-width: 190px;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--rose);
+  color: #fff;
+  font: 800 20px var(--font);
+  cursor: pointer;
+  box-shadow: 0 4px 0 var(--plum), 0 8px 18px rgba(123, 43, 69, .3);
+  touch-action: manipulation;
+}
+.big-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--plum); }
+
+/* ---------- Landscape phones: the game stays a portrait column, with a gentle hint ---------- */
+.rotate-hint {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  transform: translateX(-50%);
+  margin: 0;
+  width: max-content;
+  max-width: 90%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 248, 240, .9);
+  font-size: 13px;
+  font-weight: 700;
+  pointer-events: none;
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  /* Move the HUD and tip into the empty space beside the play column so the game keeps its full height. */
+  .hud { position: fixed; }
+  .rotate-hint {
+    display: block;
+    position: fixed;
+    left: auto;
+    right: calc(env(safe-area-inset-right, 0px) + 12px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+    transform: none;
+    width: auto;
+    max-width: calc((100vw - 75vh) / 2 - 28px);
+    border-radius: 14px;
+    text-align: center;
+  }
+  .icon-btn { width: 46px; height: 46px; }
+  .paw { width: 20px; height: 20px; }
+  .progress { padding: 5px 10px 5px 8px; }
+  .count { font-size: 15px; }
+  .heart-row svg { width: 13px; height: 12px; }
+}
+
+/* Very narrow phones */
+@media (max-width: 350px) {
+  .heart-row svg { width: 13px; height: 12px; }
+  .paw { width: 21px; height: 21px; }
+  .icon-btn { width: 48px; height: 48px; }
+}
+
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+#safeProbe {
+  position: fixed;
+  top: 0; left: 0;
+  visibility: hidden;
+  pointer-events: none;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial, .card, .paw.pop { animation: none; }
+  .tutorial { transition: none; }
+}

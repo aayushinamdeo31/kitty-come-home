@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Kitty Come Home – prototype</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #f3e6dc; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// PROTOTYPE: grey-box version to check the core loop (aim, throw, hit, cat comes closer, reunion).
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = 420; let H = 800, scale = 1;
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  scale = innerWidth / W; H = innerHeight / scale;
+  cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+const G = 600, HITS = 5;
+const girl = () => ({ x: W * 0.24, y: H - 90 });
+const hand = () => ({ x: W * 0.24 + 26, y: H - 150 });
+let cat = { x: 200, y: 200, vx: 90, t: 0 }, hearts = [], hits = 0, aim = null, won = 0, fx = [];
+
+function launchVel(dx, dy) {
+  let ang = Math.atan2(-dy, dx), pw = Math.hypot(dx, dy);
+  ang = Math.max(0.26, Math.min(2.1, ang));
+  const vmax = Math.sqrt(2 * G * (hand().y - 90));
+  const v = Math.max(250, Math.min(vmax, pw * 6));
+  return { vx: Math.cos(ang) * v, vy: -Math.sin(ang) * v };
+}
+function pt(e) { return { x: e.clientX / scale, y: e.clientY / scale }; }
+cv.addEventListener('pointerdown', e => { e.preventDefault(); if (won) { reset(); return; } const p = pt(e); if (p.y > H * 0.55) aim = { sx: p.x, sy: p.y, x: p.x, y: p.y }; });
+cv.addEventListener('pointermove', e => { if (aim) { const p = pt(e); aim.x = p.x; aim.y = p.y; } });
+cv.addEventListener('pointerup', () => {
+  if (!aim) return; const dx = aim.sx - aim.x, dy = aim.sy - aim.y;
+  if (Math.hypot(dx, dy) > 20) { const v = launchVel(dx, dy), h = hand(); hearts.push({ x: h.x, y: h.y, ...v, life: 3, a: 1 }); }
+  aim = null;
+});
+function reset() { hits = 0; won = 0; hearts = []; cat = { x: 200, y: 200, vx: 90, t: 0 }; }
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  const p = hits / HITS;
+  if (!won) {
+    cat.t += dt; cat.x += cat.vx * (1 - p * 0.5) * dt;
+    if (cat.x < 50 || cat.x > W - 50) cat.vx *= -1;
+    if (Math.random() < 0.004) cat.vx *= -1;
+    const base = 160 + p * (H * 0.35);
+    cat.y = base - Math.abs(Math.sin(cat.t * 3)) * 60;
+  } else {
+    won = Math.min(1, won + dt * 0.8); const h = hand();
+    cat.x += (h.x - cat.x) * won * 0.2; cat.y += (h.y - cat.y) * won * 0.2;
+  }
+  for (const hh of hearts) {
+    hh.vy += G * dt; hh.x += hh.vx * dt; hh.y += hh.vy * dt; hh.life -= dt;
+    if (hh.x < 10 || hh.x > W - 10) hh.vx *= -0.6;
+    if (hh.life < 1) hh.a = Math.max(0, hh.life);
+    if (!won && !hh.hit && Math.hypot(hh.x - cat.x, hh.y - cat.y) < 46) {
+      hh.hit = true; hh.life = 0; hits++; fx.push({ x: cat.x, y: cat.y, t: 1 });
+      if (hits >= HITS) won = 0.01;
+    }
+  }
+  hearts = hearts.filter(h => h.life > 0 && h.y < H + 40);
+  fx.forEach(f => f.t -= dt * 1.5); fx = fx.filter(f => f.t > 0);
+
+  ctx.fillStyle = '#f3e6dc'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#8a2f45'; ctx.fillRect(0, H - 120, W, 120);
+  ctx.fillStyle = '#333'; ctx.font = '18px sans-serif';
+  ctx.fillText(`Hits: ${hits} / ${HITS}`, 20, 40);
+  if (!hearts.length && !hits) ctx.fillText('Drag to aim. Release to toss a heart!', 60, H * 0.62);
+  const g = girl(); ctx.fillStyle = '#b48ad8'; ctx.fillRect(g.x - 25, g.y - 80, 50, 80);
+  ctx.fillStyle = '#6e1f3a'; ctx.beginPath(); ctx.arc(g.x, g.y - 105, 30, 0, 7); ctx.fill();
+  ctx.fillStyle = '#9a9aa6'; ctx.beginPath(); ctx.arc(cat.x, cat.y, 34, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cat.x, cat.y + 10, 16, 0, 7); ctx.fill();
+  for (const hh of hearts) { ctx.globalAlpha = hh.a; ctx.fillStyle = '#ff5c8a'; ctx.beginPath(); ctx.arc(hh.x, hh.y, 12, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  for (const f of fx) { ctx.strokeStyle = `rgba(255,200,0,${f.t})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(f.x, f.y, 60 - f.t * 30, 0, 7); ctx.stroke(); }
+  if (aim) {
+    const v = launchVel(aim.sx - aim.x, aim.sy - aim.y), h = hand();
+    ctx.fillStyle = 'rgba(80,40,60,.5)';
+    for (let t = 0.05; t < 1; t += 0.06) { ctx.beginPath(); ctx.arc(h.x + v.vx * t, h.y + v.vy * t + 0.5 * G * t * t, 3, 0, 7); ctx.fill(); }
+  }
+  if (won >= 1) { ctx.fillStyle = '#333'; ctx.font = 'bold 28px sans-serif'; ctx.fillText('Home! Tap to replay', 80, H * 0.4); }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
